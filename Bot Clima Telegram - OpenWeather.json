@@ -1,0 +1,360 @@
+{
+  "name": "Bot Clima Telegram - OpenWeather",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "be867c54-b70a-437c-8336-1d5dbfc4c3cc",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "position": [
+        80,
+        272
+      ],
+      "typeVersion": 1.2,
+      "webhookId": "06e67583-f00d-4dc6-aa57-5e8722eaf915",
+      "credentials": {
+        "telegramApi": {
+          "id": "8nzZIiIKYul92LkW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "queue-field",
+              "name": "queue",
+              "value": "={{ $json.message.text.trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') }}",
+              "type": "string"
+            },
+            {
+              "id": "chat-id-field",
+              "name": "chatId",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b61ce81f-cfe4-45f6-b4ea-181b68d2e6f9",
+      "name": "Set Query",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        352,
+        272
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            },
+            {
+              "name": "appid",
+              "value": "="
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "id": "35da2d08-5d78-4b1a-91dc-0e72ea5aaa41",
+      "name": "OpenWeather API",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        608,
+        272
+      ],
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition-status",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "edb9f44e-6146-40cd-a227-4192841278f5",
+      "name": "Verifica Resposta",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        864,
+        272
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "message-field",
+              "name": "message",
+              "value": "=🌤️ A temperatura em {{ $json.body.name }} é de {{ Math.round($json.body.main.temp) }}°C.",
+              "type": "string"
+            },
+            {
+              "id": "chat-id-out",
+              "name": "chatId",
+              "value": "={{ $('Set Query').item.json.chatId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9340401b-661a-4275-b658-7e93af82ce9b",
+      "name": "Formata Resposta",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1152,
+        160
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "error-message-field",
+              "name": "message",
+              "value": "❌ Cidade não encontrada. Use o formato Cidade,UF (ex.: São Paulo,SP).",
+              "type": "string"
+            },
+            {
+              "id": "chat-id-err",
+              "name": "chatId",
+              "value": "={{ $('Set Query').item.json.chatId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bcda566b-81b4-4829-a492-a66149245cf7",
+      "name": "Formata Erro",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1152,
+        384
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "432a7888-4297-4dc7-8567-3da8dc9137c3",
+      "name": "Envia Temperatura",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        1424,
+        160
+      ],
+      "typeVersion": 1.2,
+      "webhookId": "56743ce7-e5a0-47e6-8179-874e02397b3e",
+      "credentials": {
+        "telegramApi": {
+          "id": "8nzZIiIKYul92LkW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "43f5b285-8590-4606-8fb9-839f3fc29466",
+      "name": "Envia Erro",
+      "type": "n8n-nodes-base.telegram",
+      "position": [
+        1424,
+        384
+      ],
+      "typeVersion": 1.2,
+      "webhookId": "62e4872b-c7b3-4498-a0c1-711660f4e548",
+      "credentials": {
+        "telegramApi": {
+          "id": "8nzZIiIKYul92LkW",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## 🤖 Bot de Clima no Telegram\n\nRecebe o nome de uma cidade brasileira via Telegram, consulta a API da OpenWeather e responde com a temperatura atual.\n\n**Formato de entrada:** `Cidade,UF` (ex.: São Paulo,SP) ou apenas o nome da cidade.",
+        "height": 180,
+        "width": 600,
+        "color": 6
+      },
+      "id": "ddc61143-9fa5-4af7-8122-092b92077363",
+      "name": "Descrição do Workflow",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## ⚙️ Variáveis Necessárias\n\n- **OPENWEATHER_API_KEY** → Chave da API OpenWeather\n- **TELEGRAM_BOT_TOKEN** → Usado na credencial Telegram do N8N",
+        "height": 180,
+        "width": 500,
+        "color": 3
+      },
+      "id": "b022e05c-0888-46d8-aa34-45fd7d1ee808",
+      "name": "Nota Credenciais",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        688,
+        0
+      ],
+      "typeVersion": 1
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Set Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Query": {
+      "main": [
+        [
+          {
+            "node": "OpenWeather API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenWeather API": {
+      "main": [
+        [
+          {
+            "node": "Verifica Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Resposta": {
+      "main": [
+        [
+          {
+            "node": "Formata Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formata Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formata Resposta": {
+      "main": [
+        [
+          {
+            "node": "Envia Temperatura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formata Erro": {
+      "main": [
+        [
+          {
+            "node": "Envia Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cb3542f2-5c72-4628-9fdf-59d701e49bbe",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e2b11415d211ad0f0039173c55f22d0731d114247d33def6948ca4bebf010fa6"
+  },
+  "id": "xNS1rmjKFzE2YLzn",
+  "tags": []
+}
